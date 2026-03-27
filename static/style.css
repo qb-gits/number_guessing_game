@@ -1,0 +1,92 @@
+:root{
+  --bg-1: #7b61ff;
+  --bg-2: #6ad3ff;
+  --card: #ffffff;
+  --muted: #9aa3b2;
+  --success: #16a34a;
+  --error: #ef4444;
+  --accent: #6c63ff;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial}
+.page-bg{
+  position:relative;
+  min-height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:48px;
+  background-color:var(--bg-2);
+  background-image:
+    linear-gradient(135deg, rgba(123,97,255,0.06), rgba(106,211,255,0.06));
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+/* Dice grid sits behind the card but above the page background */
+.dice-grid{
+  position:absolute;
+  inset:0;
+  display:grid;
+  grid-template-columns:repeat(10, 1fr);
+  grid-auto-rows:1fr;
+  gap:18px;
+  padding:24px;
+  z-index:0;
+  pointer-events:none;
+}
+.dice-tile{
+  background: rgba(255,255,255,0.9);
+  border-radius:14px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 6px 12px rgba(11,15,41,0.06);
+  position:relative;
+  aspect-ratio:1 / 1;
+  overflow:hidden;
+}
+.dice-tile .face{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+.dice-tile .pip{width:14px;height:14px;background:#111827;border-radius:50%;}
+.dice-tile .num{font-weight:700;color:#0b1221;font-size:18px}
+.dice-tile:not(.guessed) .num{display:none}
+.dice-tile.guessed .pip{display:none}
+.dice-tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.dice-tile.wrong::after{background:rgba(239,68,68,0.25)}
+.dice-tile.correct::after{background:rgba(16,185,129,0.25)}
+
+/* Ensure main content sits above the grid */
+.center{width:100%;max-width:720px;margin:0 auto;text-align:center;position:relative;z-index:2}
+.card{background:var(--card);border-radius:16px;padding:36px 28px;box-shadow:0 10px 30px rgba(11,15,41,0.14);}
+.title{margin:0;font-size:20px;font-weight:600;color:#0b1221}
+.subtitle{margin:8px 0 20px;color:var(--muted)}
+
+.guess-form{display:flex;justify-content:center;margin-bottom:18px}
+.input-row{display:flex;gap:12px;align-items:center}
+input[type=number]{width:200px;padding:14px 16px;border-radius:10px;border:1px solid #e6e9ef;font-size:16px}
+.btn{border:none;padding:12px 20px;border-radius:10px;font-weight:600;cursor:pointer}
+.btn.primary{background:linear-gradient(90deg,var(--accent),#4bc0ff);color:white}
+.btn.ghost{background:transparent;border:1px solid #e9eef6;color:#23303b;padding:10px 16px}
+.btn:disabled{opacity:0.6;cursor:not-allowed}
+
+.message{padding:12px;border-radius:8px;margin:8px 0;font-weight:600}
+.message.info{background:#eef2ff;color:#2b2a7a}
+.message.low{background:#fff7ed;color:#92400e}
+.message.high{background:#fff7f7;color:#991b1b}
+.message.success{background:rgba(22,163,74,0.12);color:var(--success)}
+.message.error{background:rgba(239,68,68,0.08);color:var(--error)}
+
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin-top:6px}
+.history{margin-top:16px;text-align:left}
+.history-title{color:#32404f;font-weight:600;margin-bottom:8px}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#f1f5f9;color:#0b1221;font-weight:600}
+.muted{color:var(--muted)}
+.actions{margin-top:18px}
+.credit{margin-top:18px;color:rgba(11,17,34,0.35);font-size:13px}
+
+@media (max-width:520px){
+  .input-row{flex-direction:column}
+  input[type=number]{width:100%}
+  .center{padding:0 12px}
+}

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Number Guessing Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="page-bg">
+        <div class="dice-grid" aria-hidden="true">
+            {% for i in range(1, 101) %}
+                {% set g = tile_map.get(i) if tile_map is defined else None %}
+                <div class="dice-tile{% if g %} guessed{% if g.result == 'correct' %} correct{% else %} wrong{% endif %}{% endif %}" data-number="{{ i }}">
+                    <span class="face">
+                        {% if g %}
+                            <span class="num">{{ i }}</span>
+                        {% else %}
+                            <span class="pip"></span>
+                        {% endif %}
+                    </span>
+                </div>
+            {% endfor %}
+        </div>
+        <main class="center">
+            <section class="card">
+                <h1 class="title">I am thinking of a number between 1–100</h1>
+                <p class="subtitle">Can you guess it?</p>
+
+                <form id="guessForm" method="POST" class="guess-form" novalidate>
+                    <div class="input-row">
+                        <input id="guessInput" name="guess" type="number" min="1" max="100" placeholder="Enter a number" required {% if won %}disabled{% endif %}>
+                        <button id="guessBtn" class="btn primary" type="submit" {% if won %}disabled{% endif %}>Guess</button>
+                    </div>
+                </form>
+
+                <div id="message" class="message {% if status %}{{ status }}{% endif %}">
+                    {% if message %}{{ message }}{% else %}Make your first guess!{% endif %}
+                </div>
+
+                <div class="meta">
+                    <div class="attempts">Attempts: <strong>{{ attempts }}</strong> / {{ max_attempts }}</div>
+                    <div class="remaining">Remaining: <strong>{{ remaining }}</strong></div>
+                </div>
+
+                <div class="history">
+                    <div class="history-title">Guessed numbers</div>
+                    <div class="badges">
+                        {% for g in guesses %}
+                            {% if g.value is defined %}
+                                <span class="pill">{{ g.value }}</span>
+                            {% else %}
+                                <span class="pill">{{ g }}</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="muted">No guesses yet</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <a class="btn ghost" href="/reset">Reset Game</a>
+                </div>
+            </section>
+            <footer class="credit">Good luck — press Enter to submit</footer>
+        </main>
+    </div>
+
+    <script>
+        (function(){
+            const input = document.getElementById('guessInput');
+            const form = document.getElementById('guessForm');
+            const messageEl = document.getElementById('message');
+            const attemptsStrong = document.querySelector('.attempts strong');
+            const remainingStrong = document.querySelector('.remaining strong');
+            const badges = document.querySelector('.badges');
+
+            if (input) input.focus();
+
+            function showMessage(text, cls='info'){
+                if (!messageEl) return;
+                messageEl.textContent = text;
+                messageEl.className = 'message ' + (cls || '');
+            }
+
+            // AJAX submission so the dice grid can update without a full reload
+            form && form.addEventListener('submit', function(e){
+                e.preventDefault();
+                const val = parseInt(input.value, 10);
+                if (!val || val < 1 || val > 100){
+                    showMessage('Please enter a number between 1 and 100.', 'error');
+                    input.focus();
+                    return;
+                }
+
+                const params = new URLSearchParams(new FormData(form));
+                fetch(form.action || '/', {
+                    method: form.method || 'POST',
+                    headers: {'X-Requested-With':'XMLHttpRequest','Accept':'application/json'},
+                    body: params
+                })
+                .then(r => { if (!r.ok) throw new Error('Network error'); return r.json(); })
+                .then(data => {
+                    showMessage(data.message || '', data.status || '');
+
+                    // highlight the tile
+                    const tile = document.querySelector('.dice-tile[data-number="'+data.guess+'"]');
+                    if (tile){
+                        tile.classList.add('guessed');
+                        tile.classList.remove('wrong','correct');
+                        if (data.result === 'correct') tile.classList.add('correct');
+                        else tile.classList.add('wrong');
+                        const numEl = tile.querySelector('.num');
+                        if (numEl) numEl.textContent = data.guess;
+                        else tile.querySelector('.face').innerHTML = '<span class="num">'+data.guess+'</span>';
+                    }
+
+                    // update attempts/remaining
+                    if (attemptsStrong && data.attempts !== undefined) attemptsStrong.textContent = data.attempts;
+                    if (remainingStrong && data.remaining !== undefined) remainingStrong.textContent = data.remaining;
+
+                    // update badges
+                    if (badges){
+                        badges.innerHTML = '';
+                        if (data.guesses && data.guesses.length){
+                            data.guesses.forEach(g => {
+                                const val = (typeof g === 'object' && g.value !== undefined) ? g.value : g;
+                                const span = document.createElement('span');
+                                span.className = 'pill';
+                                span.textContent = val;
+                                badges.appendChild(span);
+                            });
+                        } else {
+                            const span = document.createElement('span');
+                            span.className = 'muted';
+                            span.textContent = 'No guesses yet';
+                            badges.appendChild(span);
+                        }
+                    }
+
+                    if (data.won){
+                        input.disabled = true;
+                        document.getElementById('guessBtn').disabled = true;
+                    } else {
+                        input.focus();
+                        input.select();
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    form.submit();
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
